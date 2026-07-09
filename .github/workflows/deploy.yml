@@ -59,16 +59,23 @@ jobs:
         env:
           SECRET: ${{ secrets.VPS_SSH_KEY }}
 
-      - name: SSH and Deploy
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.VPS_IP }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          port: 22
-          timeout: 30s
-          command_timeout: 10m
-          script: |
-            cd /var/www/helperssewatrust.org
-            chmod +x deploy.sh
-            ./deploy.sh
+      - name: Deploy via SSH (Native OpenSSH)
+        run: |
+          mkdir -p ~/.ssh
+          
+          # key को write करें और carriage return (\r) को हटाएँ
+          echo "$SSH_KEY" | tr -d '\r' > ~/.ssh/id_rsa
+          
+          # सुनिश्चित करें कि key के अंत में newline है (OpenSSH की अनिवार्यता)
+          sed -i -e '$a\' ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          
+          # Known Hosts में host add करें ताकि prompt न आए
+          ssh-keyscan -p 22 -H "$HOST" >> ~/.ssh/known_hosts
+          
+          # VPS पर deploy.sh चलाएँ
+          ssh -i ~/.ssh/id_rsa -p 22 -o StrictHostKeyChecking=no "$USER@$HOST" "cd /var/www/helperssewatrust.org && chmod +x deploy.sh && ./deploy.sh"
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          HOST: ${{ secrets.VPS_IP }}
+          USER: ${{ secrets.VPS_USER }}
