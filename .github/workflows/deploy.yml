@@ -55,6 +55,8 @@ jobs:
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           port: 22
+          timeout: 30s
+          command_timeout: 10m
           script: |
             cd /var/www/helperssewatrust.org
             chmod +x deploy.sh
