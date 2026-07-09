@@ -49,6 +49,16 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     steps:
+      - name: Debug Secret Length
+        run: |
+          if [ -z "$SECRET" ]; then
+            echo "⚠️ VPS_SSH_KEY is EMPTY or NOT FOUND in secrets!"
+          else
+            echo "✅ VPS_SSH_KEY found. Character count: ${#SECRET}"
+          fi
+        env:
+          SECRET: ${{ secrets.VPS_SSH_KEY }}
+
       - name: SSH and Deploy
         uses: appleboy/ssh-action@v1.0.3
         with:
