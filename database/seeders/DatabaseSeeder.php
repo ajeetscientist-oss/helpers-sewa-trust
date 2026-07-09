@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
             RoleAndPermissionSeeder::class,
             ProjectSeeder::class,
             CmsSeeder::class,
+            TreeDriveSeeder::class,
         ]);
     }
 }

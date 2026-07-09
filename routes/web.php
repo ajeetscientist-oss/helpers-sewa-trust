@@ -10,6 +10,7 @@ use App\Http\Controllers\Public\GalleryController;
 use App\Http\Controllers\Public\PageController;
 use App\Http\Controllers\Public\ContactController;
 use App\Http\Controllers\Public\HomeController;
+use App\Http\Controllers\Public\TreePlantationController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -131,8 +132,11 @@ Route::prefix('gallery')->name('gallery.')->group(function () {
 Route::get('/contact', [ContactController::class, 'show'])->name('contact.show');
 Route::post('/contact', [ContactController::class, 'store'])->name('contact.store')->middleware('throttle:contact');
 
+// Tree Plantation Routes
+Route::get('/tree-plantation', [TreePlantationController::class, 'index'])->name('tree-plantation.index');
+
 // CMS Pages (Dynamic routing - MUST BE AT THE BOTTOM)
 // Exclude 'admin' prefix to avoid conflicts with Filament panel routes
 Route::get('/{slug}', [PageController::class, 'show'])
     ->name('page.show')
-    ->where('slug', '^(?!admin).*$');
+    ->where('slug', '^(?!admin|tree-plantation).*$');
