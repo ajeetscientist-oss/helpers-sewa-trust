@@ -1,5 +1,5 @@
 name: Deploy Helper Seva Trust
-# Trigger build after updating SSH key secret
+# Trigger build after VPS firewall and secrets verified
 
 on:
   push:
