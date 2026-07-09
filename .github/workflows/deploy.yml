@@ -56,12 +56,13 @@ jobs:
           else
             echo "✅ VPS_SSH_KEY found. Character count: ${#SECRET}"
           fi
-        env:
-          SECRET: ${{ secrets.VPS_SSH_KEY }}
-
       - name: Deploy via SSH (Native OpenSSH)
         run: |
           mkdir -p ~/.ssh
+          
+          # Clean variables to remove any carriage returns (\r) or whitespace
+          CLEAN_HOST=$(echo "$HOST" | tr -d '\r' | xargs)
+          CLEAN_USER=$(echo "$USER" | tr -d '\r' | xargs)
           
           # key को write करें और carriage return (\r) को हटाएँ
           echo "$SSH_KEY" | tr -d '\r' > ~/.ssh/id_rsa
@@ -70,11 +71,8 @@ jobs:
           sed -i -e '$a\' ~/.ssh/id_rsa
           chmod 600 ~/.ssh/id_rsa
           
-          # Known Hosts में host add करें ताकि prompt न आए
-          ssh-keyscan -p 22 -H "$HOST" >> ~/.ssh/known_hosts
-          
-          # VPS पर deploy.sh चलाएँ
-          ssh -i ~/.ssh/id_rsa -p 22 -o StrictHostKeyChecking=no "$USER@$HOST" "cd /var/www/helperssewatrust.org && chmod +x deploy.sh && ./deploy.sh"
+          # VPS पर deploy.sh चलाएँ (UserKnownHostsFile=/dev/null checks bypass)
+          ssh -i ~/.ssh/id_rsa -p 22 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$CLEAN_USER@$CLEAN_HOST" "cd /var/www/helperssewatrust.org && chmod +x deploy.sh && ./deploy.sh"
         env:
           SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           HOST: ${{ secrets.VPS_IP }}
