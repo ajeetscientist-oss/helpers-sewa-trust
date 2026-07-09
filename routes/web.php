@@ -132,4 +132,7 @@ Route::get('/contact', [ContactController::class, 'show'])->name('contact.show')
 Route::post('/contact', [ContactController::class, 'store'])->name('contact.store')->middleware('throttle:contact');
 
 // CMS Pages (Dynamic routing - MUST BE AT THE BOTTOM)
-Route::get('/{slug}', [PageController::class, 'show'])->name('page.show');
+// Exclude 'admin' prefix to avoid conflicts with Filament panel routes
+Route::get('/{slug}', [PageController::class, 'show'])
+    ->name('page.show')
+    ->where('slug', '^(?!admin).*$');
