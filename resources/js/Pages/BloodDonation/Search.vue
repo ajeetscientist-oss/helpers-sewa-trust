@@ -43,6 +43,14 @@ const showDistrictSuggestions = ref(false);
 const showCitySuggestions = ref(false);
 const showMap = ref(false);
 
+const getWhatsAppShareLink = (donor) => {
+    const phone = donor.user?.phone || '';
+    const cleanPhone = phone.replace(/\D/g, ''); // strip non-digits
+    const formattedPhone = cleanPhone.startsWith('91') ? cleanPhone : `91${cleanPhone}`;
+    const message = `नमस्ते ${donor.user?.name || 'रक्तदाता'}, Helper Seva Trust के माध्यम से हमें आपातकालीन रक्तदान के लिए आपकी सहायता की आवश्यकता है।\n\n🩸 रक्त समूह (Blood Group): *${donor.blood_group}*\n📍 स्थान: ${donor.user?.city || 'जयपुर'}\n\nक्या आप अभी रक्तदान करने के लिए उपलब्ध हैं? कृपया पुष्टि करें। धन्यवाद! 🙏`;
+    return `https://wa.me/${formattedPhone}?text=${encodeURIComponent(message)}`;
+};
+
 const toggleView = () => {
     showMap.value = !showMap.value;
     if (showMap.value) {
@@ -140,11 +148,11 @@ const initMap = (L) => {
         mapInstance.remove();
     }
 
-    // Default center around Jaipur/selected location coordinates
-    const lat = 26.9124;
-    const lng = 75.7873;
+    // Center map around searched coordinates or first donor coordinates or default to Jaipur
+    const lat = parseFloat(form.latitude) || (props.donors.data[0] ? parseFloat(props.donors.data[0].latitude) : 26.9124);
+    const lng = parseFloat(form.longitude) || (props.donors.data[0] ? parseFloat(props.donors.data[0].longitude) : 75.7873);
 
-    mapInstance = L.map('donor-map', { zoomControl: false }).setView([lat, lng], 12);
+    mapInstance = L.map('donor-map', { zoomControl: false }).setView([lat, lng], 11);
 
     L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
         attribution: '&copy; CartoDB'
@@ -152,28 +160,32 @@ const initMap = (L) => {
 
     L.control.zoom({ position: 'topright' }).addTo(mapInstance);
 
-    // Draw active radius circle
+    // Draw active radius circle (form.radius in km * 1000 to get meters)
+    const circleRadius = (parseFloat(form.radius) || 10) * 1000;
     L.circle([lat, lng], {
         color: '#f97316',
         fillColor: '#f97316',
         fillOpacity: 0.08,
-        radius: filterNear5km.value ? 5000 : 10000
+        radius: circleRadius
     }).addTo(mapInstance);
 
-    // Main search marker
-    const mainIcon = L.divIcon({
-        className: 'custom-main-pin',
-        html: '<div class="w-8 h-8 rounded-full bg-orange-500/20 border-2 border-orange-500 flex items-center justify-center"><div class="w-3 h-3 rounded-full bg-orange-500 animate-pulse"></div></div>',
-        iconSize: [32, 32],
-        iconAnchor: [16, 16]
-    });
-    L.marker([lat, lng], { icon: mainIcon }).addTo(mapInstance);
+    // Main search marker (only if search coordinates are set)
+    if (form.latitude && form.longitude) {
+        const mainIcon = L.divIcon({
+            className: 'custom-main-pin',
+            html: '<div class="w-8 h-8 rounded-full bg-orange-500/20 border-2 border-orange-500 flex items-center justify-center"><div class="w-3 h-3 rounded-full bg-orange-500 animate-pulse"></div></div>',
+            iconSize: [32, 32],
+            iconAnchor: [16, 16]
+        });
+        L.marker([lat, lng], { icon: mainIcon }).addTo(mapInstance);
+    }
 
     // Add donor markers
     if (props.donors.data && props.donors.data.length > 0) {
         props.donors.data.forEach((donor, idx) => {
-            const offsetLat = lat + (Math.random() - 0.5) * 0.06;
-            const offsetLng = lng + (Math.random() - 0.5) * 0.06;
+            // Use donor's fuzzed coordinates or fallback to small random offsets around search center
+            const donorLat = parseFloat(donor.latitude) || (lat + (Math.random() - 0.5) * 0.04);
+            const donorLng = parseFloat(donor.longitude) || (lng + (Math.random() - 0.5) * 0.04);
 
             const donorIcon = L.divIcon({
                 className: 'custom-donor-pin',
@@ -187,7 +199,7 @@ const initMap = (L) => {
                 iconAnchor: [16, 16]
             });
 
-            L.marker([offsetLat, offsetLng], { icon: donorIcon })
+            L.marker([donorLat, donorLng], { icon: donorIcon })
                 .addTo(mapInstance)
                 .bindPopup(`
                     <div class="p-2 font-hindi text-slate-800">
@@ -599,7 +611,7 @@ onMounted(() => {
                                                 <PhoneIcon class="w-4.5 h-4.5" />
                                             </a>
                                             <a v-if="donor.user?.phone" 
-                                               :href="'https://wa.me/91' + donor.user.phone" 
+                                               :href="getWhatsAppShareLink(donor)" 
                                                target="_blank"
                                                class="h-10 px-4 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center text-xs font-bold transition-all active:scale-95 shadow-sm">
                                                 WhatsApp

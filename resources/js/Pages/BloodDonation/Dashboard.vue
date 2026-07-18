@@ -1,4 +1,5 @@
 <script setup>
+import { ref, computed } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
 import { Switch } from '@headlessui/vue';
@@ -15,6 +16,21 @@ const toggleAvailability = (value) => {
         preserveState: true,
     });
 };
+
+const daysUntilNextDonation = computed(() => {
+    if (!props.donor.data.can_donate_after) return 0;
+    const diffTime = new Date(props.donor.data.can_donate_after) - new Date();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    return diffDays > 0 ? diffDays : 0;
+});
+
+const eligibilityProgress = computed(() => {
+    // 90 days total cooldown between blood donations
+    const left = daysUntilNextDonation.value;
+    if (left <= 0) return 100;
+    const progress = ((90 - left) / 90) * 100;
+    return Math.max(0, Math.min(100, Math.round(progress)));
+});
 </script>
 
 <template>
@@ -67,6 +83,37 @@ const toggleAvailability = (value) => {
                                     <span aria-hidden="true" :class="[donor.data.is_available ? 'translate-x-5' : 'translate-x-0', 'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out']" />
                                 </Switch>
                             </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Eligibility Tracker -->
+                <div class="overflow-hidden rounded-lg bg-white shadow border border-gray-100 p-6">
+                    <h3 class="text-base font-semibold leading-6 text-gray-900 font-hindi mb-4">रक्तदान पात्रता ट्रैकर (Eligibility Tracker)</h3>
+                    
+                    <div class="flex flex-col sm:flex-row items-center gap-6">
+                        <!-- Saffron eligibility progress wheel -->
+                        <div class="relative w-28 h-28 flex items-center justify-center shrink-0">
+                            <svg class="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                                <path class="text-gray-150" stroke-width="3" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                <path :class="daysUntilNextDonation > 0 ? 'text-orange-500' : 'text-green-500'" stroke-width="3" :stroke-dasharray="`${eligibilityProgress}, 100`" stroke-linecap="round" stroke-currentColor fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                            </svg>
+                            <div class="absolute text-center">
+                                <span v-if="daysUntilNextDonation > 0" class="text-xl font-black text-orange-600 font-mono">{{ daysUntilNextDonation }}</span>
+                                <span v-else class="text-2xl">🎉</span>
+                                <p class="text-[9px] uppercase font-bold text-gray-450 tracking-wider font-hindi">{{ daysUntilNextDonation > 0 ? 'शेष दिन' : 'योग्य' }}</p>
+                            </div>
+                        </div>
+
+                        <div class="flex-1 text-center sm:text-left space-y-2">
+                            <h4 class="text-lg font-bold" :class="daysUntilNextDonation > 0 ? 'text-orange-600' : 'text-green-600'">
+                                {{ daysUntilNextDonation > 0 ? 'अभी आप रक्तदान नहीं कर सकते' : 'बधाई हो! आप रक्तदान के लिए तैयार हैं' }}
+                            </h4>
+                            <p class="text-sm text-gray-500 font-hindi leading-relaxed">
+                                {{ daysUntilNextDonation > 0 
+                                    ? `सुरक्षित रक्तदान अंतराल बनाए रखने के लिए अभी ${daysUntilNextDonation} दिन और आवश्यक हैं। आप ${donor.data.can_donate_after} के बाद रक्तदान कर सकते हैं।` 
+                                    : 'आप पूरी तरह से योग्य हैं। यदि आप पूर्ण रूप से स्वस्थ महसूस कर रहे हैं, तो ज़रूरतमंदों की सहायता के लिए तैयार रहें।' }}
+                            </p>
                         </div>
                     </div>
                 </div>

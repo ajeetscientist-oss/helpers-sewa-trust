@@ -27,6 +27,10 @@ class DonorResource extends JsonResource
             'state' => $this->state,
             'total_donations' => $this->total_donations,
             'last_donation_date' => $this->last_donation_date?->format('d M Y'),
+            'can_donate_after' => $this->can_donate_after?->format('Y-m-d'),
+            'is_eligible' => $this->canDonate(),
+            'latitude' => $this->latitude ? (float) $this->latitude + (mt_rand(-20, 20) / 10000) : null,
+            'longitude' => $this->longitude ? (float) $this->longitude + (mt_rand(-20, 20) / 10000) : null,
             'distance' => $this->when(isset($this->distance), fn () => round($this->distance, 1) . ' km'),
             'created_at' => $this->created_at?->format('d M Y'),
             'badges' => $this->whenLoaded('user', function () {
