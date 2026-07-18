@@ -222,12 +222,39 @@ const submit = () => {
     });
 };
 
-const useCurrentLocation = () => {
+const useCurrentLocation = async () => {
     gpsLoading.value = true;
 
+    const tryGeocodingFallback = async () => {
+        if (!form.city && !form.district) {
+            alert("ऑटोमैटिक लोकेशन ब्लॉक है (या सुरक्षित HTTPS कनेक्शन की आवश्यकता है)।\n\nकृपया सर्च करने के लिए शहर या जिला फ़ील्ड में नाम दर्ज करें।");
+            gpsLoading.value = false;
+            return;
+        }
+        
+        try {
+            const query = encodeURIComponent(`${form.city || ''} ${form.district || ''}, Rajasthan, India`);
+            const response = await fetch(`https://nominatim.openstreetmap.org/search?q=${query}&format=json&limit=1`);
+            const data = await response.json();
+            if (data && data.length > 0) {
+                form.latitude = parseFloat(data[0].lat);
+                form.longitude = parseFloat(data[0].lon);
+                // Clear text filters to search solely by coordinates
+                form.city = '';
+                form.district = '';
+                submit();
+            } else {
+                alert("आपके शहर/जिले की भौगोलिक स्थिति नहीं मिल सकी।");
+            }
+        } catch (e) {
+            alert("लोकेशन सर्वर से संपर्क करने में असमर्थ।");
+        } finally {
+            gpsLoading.value = false;
+        }
+    };
+
     if (!navigator.geolocation) {
-        alert("Geolocation is not supported by your browser");
-        gpsLoading.value = false;
+        await tryGeocodingFallback();
         return;
     }
 
@@ -241,12 +268,11 @@ const useCurrentLocation = () => {
             gpsLoading.value = false;
             submit();
         },
-        (error) => {
+        async (error) => {
             console.error("Error getting location:", error);
-            alert("Unable to retrieve your location. Please check your permissions.");
-            gpsLoading.value = false;
+            await tryGeocodingFallback();
         },
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        { enableHighAccuracy: true, timeout: 5000 }
     );
 };
 

@@ -19,14 +19,39 @@ const form = useForm({
 const isLocating = ref(false);
 const locationError = ref('');
 
-const getLocation = () => {
-    if (!navigator.geolocation) {
-        locationError.value = 'आपका ब्राउज़र लोकेशन का समर्थन नहीं करता है।';
-        return;
-    }
-
+const getLocation = async () => {
     isLocating.value = true;
     locationError.value = '';
+
+    const tryGeocodingFallback = async () => {
+        if (!form.city && !form.district) {
+            locationError.value = 'ऑटोमैटिक लोकेशन ब्लॉक है (या सुरक्षित HTTPS कनेक्शन की आवश्यकता है)। कृपया शहर या जिला भरें ताकि हम उसे मैप कर सकें।';
+            isLocating.value = false;
+            return;
+        }
+        
+        try {
+            const query = encodeURIComponent(`${form.city}, ${form.district || ''}, ${form.state}, India`);
+            const response = await fetch(`https://nominatim.openstreetmap.org/search?q=${query}&format=json&limit=1`);
+            const data = await response.json();
+            if (data && data.length > 0) {
+                form.latitude = parseFloat(data[0].lat);
+                form.longitude = parseFloat(data[0].lon);
+                locationError.value = '';
+            } else {
+                locationError.value = 'आपके द्वारा दर्ज किए गए शहर/गाँव की लोकेशन नहीं मिल सकी।';
+            }
+        } catch (e) {
+            locationError.value = 'लोकेशन सर्वर से संपर्क करने में त्रुटि हुई।';
+        } finally {
+            isLocating.value = false;
+        }
+    };
+
+    if (!navigator.geolocation) {
+        await tryGeocodingFallback();
+        return;
+    }
 
     navigator.geolocation.getCurrentPosition(
         (position) => {
@@ -34,24 +59,10 @@ const getLocation = () => {
             form.longitude = position.coords.longitude;
             isLocating.value = false;
         },
-        (error) => {
-            isLocating.value = false;
-            switch(error.code) {
-                case error.PERMISSION_DENIED:
-                    locationError.value = "लोकेशन की अनुमति नहीं दी गई। कृपया अनुमति दें।";
-                    break;
-                case error.POSITION_UNAVAILABLE:
-                    locationError.value = "लोकेशन की जानकारी उपलब्ध नहीं है।";
-                    break;
-                case error.TIMEOUT:
-                    locationError.value = "लोकेशन प्राप्त करने का समय समाप्त हो गया।";
-                    break;
-                default:
-                    locationError.value = "कोई अज्ञात त्रुटि हुई।";
-                    break;
-            }
+        async (error) => {
+            await tryGeocodingFallback();
         },
-        { enableHighAccuracy: true }
+        { enableHighAccuracy: true, timeout: 5000 }
     );
 };
 
