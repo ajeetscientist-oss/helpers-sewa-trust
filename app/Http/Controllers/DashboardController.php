@@ -58,7 +58,7 @@ class DashboardController extends Controller
             ->map(fn ($d) => [
                 'type' => 'donation',
                 'title' => 'दान — ₹' . number_format((float) $d->amount),
-                'meta' => ucfirst($d->payment_method ?? 'online'),
+                'meta' => $d->payment_method?->label() ?? 'ऑनलाइन (Online)',
                 'status' => $d->status?->value ?? (string) $d->status,
                 'at' => $d->created_at?->toIso8601String(),
             ]);
