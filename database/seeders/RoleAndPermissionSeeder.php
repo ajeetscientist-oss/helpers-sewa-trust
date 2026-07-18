@@ -114,7 +114,7 @@ class RoleAndPermissionSeeder extends Seeder
         Role::findOrCreate('Donor');
 
         // 3. Create Super Admin User
-        $superAdminUser = User::firstOrCreate([
+        $superAdminUser = User::updateOrCreate([
             'email' => 'admin@helpersevatrust.org',
         ], [
             'first_name' => 'Super',
