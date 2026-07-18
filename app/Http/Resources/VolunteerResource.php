@@ -35,23 +35,23 @@ class VolunteerResource extends JsonResource
 
     protected function availabilityLabel(): string
     {
-        return match ($this->availability) {
+        return match ($this->availability?->value) {
             'weekdays' => 'सप्ताह के दिन (Weekdays)',
             'weekends' => 'सप्ताहांत (Weekends)',
             'anytime' => 'कभी भी (Anytime)',
             'on_call' => 'बुलाने पर (On Call)',
-            default => $this->availability,
+            default => $this->availability?->value ?? '',
         };
     }
 
     protected function statusLabel(): string
     {
-        return match ($this->status) {
+        return match ($this->status?->value) {
             'pending' => 'प्रतीक्षारत (Pending)',
             'active' => 'सक्रिय (Active)',
             'inactive' => 'निष्क्रिय (Inactive)',
             'suspended' => 'निलंबित (Suspended)',
-            default => $this->status,
+            default => $this->status?->value ?? '',
         };
     }
 }

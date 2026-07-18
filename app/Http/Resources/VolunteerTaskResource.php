@@ -39,18 +39,18 @@ class VolunteerTaskResource extends JsonResource
 
     protected function statusLabel(): string
     {
-        return match ($this->status) {
+        return match ($this->status?->value) {
             'assigned' => 'नियुक्त (Assigned)',
             'in_progress' => 'प्रगति पर (In Progress)',
             'completed' => 'पूर्ण (Completed)',
             'cancelled' => 'रद्द (Cancelled)',
-            default => $this->status,
+            default => $this->status?->value ?? '',
         };
     }
 
     protected function statusColor(): string
     {
-        return match ($this->status) {
+        return match ($this->status?->value) {
             'assigned' => 'blue',
             'in_progress' => 'yellow',
             'completed' => 'green',

@@ -16,8 +16,8 @@ class BloodRequestResource extends JsonResource
             'blood_group_label' => $this->blood_group ? \App\Enums\BloodGroup::from($this->blood_group)->hindiLabel() : null,
             'units_required' => $this->units_required,
             'units_fulfilled' => $this->units_fulfilled,
-            'urgency' => $this->urgency,
-            'urgency_label' => match ($this->urgency) {
+            'urgency' => $this->urgency?->value,
+            'urgency_label' => match ($this->urgency?->value) {
                 'critical' => '🔴 अत्यावश्यक',
                 'urgent' => '🟠 ज़रूरी',
                 default => '🟢 सामान्य',
@@ -30,14 +30,14 @@ class BloodRequestResource extends JsonResource
             'contact_name' => $this->contact_name,
             'contact_phone' => $this->contact_phone,
             'notes' => $this->notes,
-            'status' => $this->status,
-            'status_label' => match ($this->status) {
+            'status' => $this->status?->value,
+            'status_label' => match ($this->status?->value) {
                 'pending' => 'प्रतीक्षारत',
                 'partially_fulfilled' => 'आंशिक पूर्ण',
                 'fulfilled' => 'पूर्ण',
                 'cancelled' => 'रद्द',
                 'expired' => 'समाप्त',
-                default => $this->status,
+                default => $this->status?->value ?? '',
             },
             'required_by' => $this->required_by?->format('d M Y'),
             'requester' => $this->when($this->relationLoaded('user'), fn () => [
