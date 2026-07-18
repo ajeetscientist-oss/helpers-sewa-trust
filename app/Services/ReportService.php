@@ -14,7 +14,7 @@ class ReportService
     public function generate80GCertificate(Donation $donation)
     {
         // For 80G, the donation must be successful
-        if ($donation->status !== \App\Enums\DonationStatus::SUCCESS->value) {
+        if ($donation->status !== \App\Enums\DonationStatus::SUCCESS) {
             throw new \Exception("Cannot generate 80G certificate for incomplete donations.");
         }
 
@@ -39,7 +39,11 @@ class ReportService
      */
     private function convertNumberToWords(float $number): string
     {
-        $f = new \NumberFormatter("en", \NumberFormatter::SPELLOUT);
-        return Str::title($f->format($number)) . ' Rupees Only';
+        if (class_exists(\NumberFormatter::class)) {
+            $f = new \NumberFormatter("en", \NumberFormatter::SPELLOUT);
+            return Str::title($f->format($number)) . ' Rupees Only';
+        }
+
+        return number_format($number, 2) . ' Rupees Only';
     }
 }

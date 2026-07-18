@@ -162,8 +162,8 @@ class DonationController extends Controller
 
     public function downloadReceipt(Donation $donation, \App\Services\ReportService $reportService)
     {
-        if ($donation->status !== \App\Enums\DonationStatus::COMPLETED->value) {
-            return back()->with('error', 'Receipt is only available for completed donations.');
+        if ($donation->status !== \App\Enums\DonationStatus::SUCCESS) {
+            return back()->with('error', 'Receipt is only available for successful donations.');
         }
 
         $pdf = $reportService->generate80GCertificate($donation);
