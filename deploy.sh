@@ -21,7 +21,7 @@ composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
 
 # 4. Install/update NPM dependencies and build assets
 echo "🎨 Installing NPM dependencies & compiling assets..."
-npm install
+npm ci --no-audit --no-fund
 npm run build
 
 # 5. Run database migrations & seeders

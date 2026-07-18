@@ -27,7 +27,7 @@ class AddSecurityHeaders
             
             // Content-Security-Policy (CSP) - Basic setup for Vue/Inertia
             // In a strict production environment, nonces/hashes should be used for scripts/styles
-            $response->header('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'");
+            $response->header('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self'");
         }
 
         return $response;

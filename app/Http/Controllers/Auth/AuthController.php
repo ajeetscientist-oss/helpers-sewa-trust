@@ -33,9 +33,17 @@ class AuthController extends Controller
             ]);
         }
 
+        $user = Auth::user();
+
+        if (! $user->is_active) {
+            Auth::logout();
+            throw ValidationException::withMessages([
+                'email' => 'आपका खाता निष्क्रिय है। कृपया प्रशासक से संपर्क करें।',
+            ]);
+        }
+
         $request->session()->regenerate();
 
-        $user = Auth::user();
         $user->update(['last_login_at' => now()]);
 
         return redirect()->intended('/dashboard');
@@ -57,13 +65,13 @@ class AuthController extends Controller
             'is_active' => true,
         ]);
 
-        // Assign role based on registration type
+        // Assign role based on registration type (must match seeder role names exactly)
         $roleMap = [
-            'member' => 'registered_member',
-            'blood_donor' => 'blood_donor',
-            'volunteer' => 'volunteer',
+            'member' => 'Registered Member',
+            'blood_donor' => 'Blood Donor',
+            'volunteer' => 'Volunteer',
         ];
-        $user->assignRole($roleMap[$request->register_as] ?? 'registered_member');
+        $user->assignRole($roleMap[$request->register_as] ?? 'Registered Member');
 
         Auth::login($user);
 

@@ -109,6 +109,7 @@ class RoleAndPermissionSeeder extends Seeder
         ]);
 
         // Standard user roles (no admin panel access)
+        Role::findOrCreate('Registered Member');
         Role::findOrCreate('Blood Donor');
         Role::findOrCreate('Volunteer');
         Role::findOrCreate('Donor');
