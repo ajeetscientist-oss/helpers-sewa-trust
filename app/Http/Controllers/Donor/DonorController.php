@@ -18,7 +18,7 @@ class DonorController extends Controller
     public function create(Request $request)
     {
         $user = $request->user();
-        if ($user->hasRole('blood_donor')) {
+        if ($user->hasRole('Blood Donor')) {
             return redirect()->route('donor.dashboard');
         }
 

@@ -15,8 +15,8 @@ class VolunteerService
     {
         return DB::transaction(function () use ($user, $data) {
             // Assign volunteer role
-            if (!$user->hasRole('volunteer')) {
-                $user->assignRole('volunteer');
+            if (!$user->hasRole('Volunteer')) {
+                $user->assignRole('Volunteer');
             }
 
             return Volunteer::create([

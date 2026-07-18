@@ -30,8 +30,8 @@ class DonorService
                 ]
             );
 
-            if (! $user->hasRole('blood_donor')) {
-                $user->assignRole('blood_donor');
+            if (! $user->hasRole('Blood Donor')) {
+                $user->assignRole('Blood Donor');
             }
 
             return $donor;

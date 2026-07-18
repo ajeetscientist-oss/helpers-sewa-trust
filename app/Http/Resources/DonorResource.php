@@ -14,7 +14,7 @@ class DonorResource extends JsonResource
             'user' => [
                 'name' => $this->user->first_name . ' ' . $this->user->last_name,
                 'phone' => $this->when(
-                    $request->user()?->id === $this->user_id || $request->user()?->hasRole('admin'),
+                    $request->user()?->id === $this->user_id || $request->user()?->hasRole('Admin'),
                     $this->user->phone
                 ),
             ],
