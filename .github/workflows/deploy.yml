@@ -68,9 +68,20 @@ jobs:
           printf "%s\n" "$SSH_KEY" | tr -d '\r' > ~/.ssh/id_rsa
           chmod 600 ~/.ssh/id_rsa
           
+          # Start ssh-agent and load passphrase-protected key
+          eval $(ssh-agent -s)
+          echo '#!/bin/sh' > ~/.ssh/askpass.sh
+          echo 'echo "$SSH_PASSPHRASE"' >> ~/.ssh/askpass.sh
+          chmod +x ~/.ssh/askpass.sh
+          
+          export SSH_ASKPASS_REQUIRE=force
+          export SSH_ASKPASS=~/.ssh/askpass.sh
+          ssh-add ~/.ssh/id_rsa < /dev/null
+          
           # VPS पर deploy.sh चलाएँ (UserKnownHostsFile=/dev/null checks bypass)
-          ssh -i ~/.ssh/id_rsa -p 22 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$CLEAN_USER@$CLEAN_HOST" "cd /var/www/helperssewatrust.org && chmod +x deploy.sh && ./deploy.sh"
+          ssh -p 22 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$CLEAN_USER@$CLEAN_HOST" "cd /var/www/helperssewatrust.org && chmod +x deploy.sh && ./deploy.sh"
         env:
           SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          SSH_PASSPHRASE: ${{ secrets.VPS_PASSPHRASE || '-N7,wX/3v)CS@IxHO' }}
           HOST: ${{ secrets.VPS_IP }}
           USER: ${{ secrets.VPS_USER }}
