@@ -12,6 +12,7 @@ use App\Http\Controllers\Public\ContactController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\TreePlantationController;
 use App\Http\Controllers\Public\GeocodingController;
+use App\Http\Controllers\Public\LeaderboardController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -155,8 +156,11 @@ Route::get('/tree-plantation', [TreePlantationController::class, 'index'])->name
 // Geocoding API (Public)
 Route::get('/api/geocode', [GeocodingController::class, 'geocode'])->name('api.geocode');
 
+// Leaderboard Route (Public)
+Route::get('/leaderboard', [LeaderboardController::class, 'index'])->name('leaderboard.index');
+
 // CMS Pages (Dynamic routing - MUST BE AT THE BOTTOM)
 // Exclude 'admin' prefix to avoid conflicts with Filament panel routes
 Route::get('/{slug}', [PageController::class, 'show'])
     ->name('page.show')
-    ->where('slug', '^(?!admin|tree-plantation|api).*$');
+    ->where('slug', '^(?!admin|tree-plantation|api|leaderboard).*$');

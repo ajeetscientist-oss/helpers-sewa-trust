@@ -76,6 +76,7 @@ const t = {
         gallery: 'गैलरी',
         gallery_desc: 'विभिन्न सेवा कार्यों की तस्वीरें और वीडियो एल्बम।',
         contact: 'संपर्क',
+        leaderboard: 'लीडरबोर्ड',
         login: 'लॉगिन',
         dashboard: 'डैशबोर्ड',
         logout: 'लॉगआउट',
@@ -98,6 +99,7 @@ const t = {
         gallery: 'Gallery',
         gallery_desc: 'Media albums from various social activities.',
         contact: 'Contact',
+        leaderboard: 'Leaderboard',
         login: 'Login',
         dashboard: 'Dashboard',
         logout: 'Logout',
@@ -160,6 +162,13 @@ const t = {
                           :class="{ 'text-primary-600 dark:text-primary-400': $page.url.startsWith('/projects') }">
                         {{ t[locale].projects }}
                         <span v-if="$page.url.startsWith('/projects')" class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-600 rounded-full"></span>
+                    </Link>
+
+                    <Link :href="route('leaderboard.index')" 
+                          class="text-slate-600 dark:text-slate-300 hover:text-primary-600 dark:hover:text-primary-400 font-semibold text-sm transition-colors py-2 px-1 relative"
+                          :class="{ 'text-primary-600 dark:text-primary-400': $page.url.startsWith('/leaderboard') }">
+                        {{ t[locale].leaderboard }}
+                        <span v-if="$page.url.startsWith('/leaderboard')" class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-600 rounded-full"></span>
                     </Link>
                     
                     <!-- Premium Visual Dropdown (Activities) -->
@@ -317,6 +326,9 @@ const t = {
                 </Link>
                 <Link :href="route('projects.index')" class="block px-3 py-2 rounded-xl text-base font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-900" :class="{ 'text-primary-600': $page.url.startsWith('/projects') }">
                     {{ t[locale].projects }}
+                </Link>
+                <Link :href="route('leaderboard.index')" class="block px-3 py-2 rounded-xl text-base font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-900" :class="{ 'text-primary-600': $page.url.startsWith('/leaderboard') }">
+                    {{ t[locale].leaderboard }}
                 </Link>
                 
                 <!-- Mobile Activities expanded -->
