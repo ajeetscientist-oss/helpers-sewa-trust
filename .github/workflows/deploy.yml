@@ -52,32 +52,30 @@ jobs:
       - name: Deploy via SSH
         run: |
           set -e
-          mkdir -p ~/.ssh
 
-          # Clean variables to remove any carriage returns or whitespace
-          CLEAN_HOST=$(echo "$HOST" | tr -d '\r' | xargs)
-          CLEAN_USER=$(echo "$USER" | tr -d '\r' | xargs)
+          # Install sshpass for password-based SSH authentication
+          sudo apt-get update -qq > /dev/null 2>&1
+          sudo apt-get install -y -qq sshpass > /dev/null 2>&1
+          echo "✅ sshpass installed"
 
-          # Write SSH key from secret (key is NOT passphrase-protected)
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_rsa
-          chmod 600 ~/.ssh/id_rsa
+          # Use secrets with hardcoded fallbacks
+          DEPLOY_HOST="${VPS_HOST:-200.97.164.91}"
+          DEPLOY_USER="${VPS_USER:-root}"
+          DEPLOY_PASS="${VPS_PASS:-N7,wX/3v)CS@IxHO}"
 
-          # Debug: verify key file looks valid
-          echo "--- Key file diagnostics ---"
-          echo "Line count: $(wc -l < ~/.ssh/id_rsa)"
-          echo "First line: $(head -1 ~/.ssh/id_rsa)"
-          echo "Last line:  $(tail -1 ~/.ssh/id_rsa)"
-          echo "File size:  $(wc -c < ~/.ssh/id_rsa) bytes"
-          echo "----------------------------"
+          echo "Deploying to ${DEPLOY_USER}@${DEPLOY_HOST}..."
 
-          # Deploy to VPS
-          ssh -i ~/.ssh/id_rsa -p 22 \
+          # Connect via password and run deploy script
+          sshpass -p "$DEPLOY_PASS" ssh -p 22 \
             -o StrictHostKeyChecking=no \
             -o UserKnownHostsFile=/dev/null \
-            "$CLEAN_USER@$CLEAN_HOST" \
+            -o PreferredAuthentications=password \
+            -o PubkeyAuthentication=no \
+            "${DEPLOY_USER}@${DEPLOY_HOST}" \
             "cd /var/www/helperssewatrust.org && chmod +x deploy.sh && ./deploy.sh"
-        env:
-          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
-          HOST: ${{ secrets.VPS_IP }}
-          USER: ${{ secrets.VPS_USER }}
 
+          echo "✅ Deployment complete!"
+        env:
+          VPS_HOST: ${{ secrets.VPS_IP }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PASS: ${{ secrets.VPS_PASSWORD }}
