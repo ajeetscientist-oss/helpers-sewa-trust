@@ -234,11 +234,11 @@ const useCurrentLocation = async () => {
         
         try {
             const query = encodeURIComponent(`${form.city || ''} ${form.district || ''}, Rajasthan, India`);
-            const response = await fetch(`https://nominatim.openstreetmap.org/search?q=${query}&format=json&limit=1`);
+            const response = await fetch(`/api/geocode?q=${query}`);
             const data = await response.json();
-            if (data && data.length > 0) {
-                form.latitude = parseFloat(data[0].lat);
-                form.longitude = parseFloat(data[0].lon);
+            if (response.ok && data.lat && data.lon) {
+                form.latitude = data.lat;
+                form.longitude = data.lon;
                 // Clear text filters to search solely by coordinates
                 form.city = '';
                 form.district = '';
