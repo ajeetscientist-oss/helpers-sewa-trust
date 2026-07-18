@@ -49,9 +49,9 @@ class DonationController extends Controller
     {
         $result = $this->donationService->initiateDonation($request->validated());
 
-        // In a real gateway, we would return a JSON response with the order ID 
-        // to initialize the checkout modal (e.g. Razorpay Checkout).
-        // Since we are simulating, we'll redirect to a simulated payment page.
+        if (config('services.payment.gateway') === 'razorpay') {
+            return redirect()->route('donate.pay', ['donation' => $result['donation']->uuid]);
+        }
         
         return redirect()->route('donate.simulate-payment', ['donation' => $result['donation']->uuid]);
     }
@@ -63,12 +63,47 @@ class DonationController extends Controller
         ]);
     }
 
+    public function pay(Donation $donation)
+    {
+        if ($donation->status !== \App\Enums\DonationStatus::PENDING) {
+            return redirect()->route('donate.index')->with('error', 'यह भुगतान पहले ही पूरा हो चुका है या लंबित नहीं है।');
+        }
+
+        if (config('services.payment.gateway') !== 'razorpay') {
+            return redirect()->route('donate.simulate-payment', ['donation' => $donation->uuid]);
+        }
+
+        $orderId = null;
+        if (is_array($donation->gateway_response) && isset($donation->gateway_response['order_id'])) {
+            $orderId = $donation->gateway_response['order_id'];
+        }
+
+        if (!$orderId) {
+            return redirect()->route('donate.index')->with('error', 'भुगतान आर्डर विवरण नहीं मिला।');
+        }
+
+        return Inertia::render('Donation/Pay', [
+            'donation' => $donation->load('campaign'),
+            'order_id' => $orderId,
+            'razorpay_key' => config('services.razorpay.key_id'),
+        ]);
+    }
+
     public function callback(Request $request, Donation $donation)
     {
-        $paymentData = [
-            'status' => $request->input('status', 'success'), // Simulating a success response
-            'transaction_id' => 'tx_' . time(),
-        ];
+        if (config('services.payment.gateway') === 'razorpay') {
+            $paymentData = [
+                'razorpay_payment_id' => $request->input('razorpay_payment_id'),
+                'razorpay_order_id' => $request->input('razorpay_order_id'),
+                'razorpay_signature' => $request->input('razorpay_signature'),
+                'transaction_id' => $request->input('razorpay_payment_id'),
+            ];
+        } else {
+            $paymentData = [
+                'status' => $request->input('status', 'success'),
+                'transaction_id' => $request->input('transaction_id', 'tx_' . time()),
+            ];
+        }
 
         $verified = $this->donationService->verifyPayment($donation, $paymentData);
 
@@ -76,7 +111,46 @@ class DonationController extends Controller
             return redirect()->route('donate.success', ['donation' => $donation->uuid]);
         }
 
-        return redirect()->route('donate.index')->with('error', 'Payment failed or verification unsuccessful.');
+        return redirect()->route('donate.index')->with('error', 'भुगतान सत्यापन विफल रहा। (Payment verification failed)');
+    }
+
+    public function webhook(Request $request)
+    {
+        $signature = $request->header('X-Razorpay-Signature');
+        $secret = config('services.razorpay.webhook_secret');
+        $payload = $request->getContent();
+
+        if (empty($signature) || empty($secret)) {
+            return response()->json(['status' => 'error', 'message' => 'Unauthorized webhook.'], 400);
+        }
+
+        // Verify HMAC-SHA256 signature
+        $expectedSignature = hash_hmac('sha256', $payload, $secret);
+        if (!hash_equals($expectedSignature, $signature)) {
+            return response()->json(['status' => 'error', 'message' => 'Invalid signature.'], 400);
+        }
+
+        $data = json_decode($payload, true);
+        $event = $data['event'] ?? null;
+
+        if ($event === 'payment.captured' || $event === 'order.paid') {
+            $entity = $data['payload']['payment']['entity'] ?? null;
+            if ($entity) {
+                $orderId = $entity['order_id'];
+                $paymentId = $entity['id'];
+
+                $donation = Donation::where('status', \App\Enums\DonationStatus::PENDING)
+                    ->where('gateway_response->order_id', $orderId)
+                    ->first();
+
+                if ($donation) {
+                    $this->donationService->confirmPayment($donation, $paymentId, $entity);
+                    return response()->json(['status' => 'success']);
+                }
+            }
+        }
+
+        return response()->json(['status' => 'ignored']);
     }
 
     public function success(Donation $donation)

@@ -45,6 +45,14 @@ class DonationService
             'donation_uuid' => $donation->uuid,
         ]);
 
+        if (isset($orderData['order_id'])) {
+            $donation->update([
+                'gateway_response' => [
+                    'order_id' => $orderData['order_id'],
+                ]
+            ]);
+        }
+
         return [
             'donation' => $donation,
             'order' => $orderData,
@@ -61,34 +69,50 @@ class DonationService
         }
 
         if ($this->gateway->verifyPayment($paymentData)) {
-            DB::beginTransaction();
-            try {
-                $donation->update([
-                    'status' => DonationStatus::SUCCESS,
-                    'transaction_id' => $paymentData['transaction_id'] ?? Str::random(12),
-                    'gateway_response' => $paymentData,
-                    'payment_method' => PaymentMethod::ONLINE,
-                ]);
-
-                if ($donation->campaign_id) {
-                    $campaign = $donation->campaign;
-                    $campaign->increment('raised_amount', $donation->amount);
-                    $campaign->increment('donor_count');
-                }
-
-                // TODO: Generate 80G Certificate PDF if donor_pan is provided
-                
-                DB::commit();
-                return true;
-            } catch (Exception $e) {
-                DB::rollBack();
-                report($e);
-                return false;
-            }
+            return $this->confirmPayment(
+                $donation,
+                $paymentData['transaction_id'] ?? \Illuminate\Support\Str::random(12),
+                $paymentData
+            );
         }
 
         $this->markAsFailed($donation, $paymentData);
         return false;
+    }
+
+    /**
+     * Confirm the payment and update database state.
+     */
+    public function confirmPayment(Donation $donation, string $transactionId, array $gatewayResponse): bool
+    {
+        if ($donation->status === DonationStatus::SUCCESS) {
+            return true;
+        }
+
+        DB::beginTransaction();
+        try {
+            $donation->update([
+                'status' => DonationStatus::SUCCESS,
+                'transaction_id' => $transactionId,
+                'gateway_response' => array_merge($donation->gateway_response ?? [], $gatewayResponse),
+                'payment_method' => PaymentMethod::ONLINE,
+            ]);
+
+            if ($donation->campaign_id) {
+                $campaign = $donation->campaign;
+                $campaign->increment('raised_amount', $donation->amount);
+                $campaign->increment('donor_count');
+            }
+
+            // TODO: Generate 80G Certificate PDF if donor_pan is provided
+            
+            DB::commit();
+            return true;
+        } catch (Exception $e) {
+            DB::rollBack();
+            report($e);
+            return false;
+        }
     }
 
     /**

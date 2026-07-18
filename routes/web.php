@@ -117,6 +117,10 @@ Route::prefix('donate')->name('donate.')->group(function () {
     Route::get('/simulate-payment/{donation:uuid}', [\App\Http\Controllers\Public\DonationController::class, 'simulatePayment'])->name('simulate-payment');
     Route::post('/callback/{donation:uuid}', [\App\Http\Controllers\Public\DonationController::class, 'callback'])->name('callback');
     
+    // Live payment and Webhook routes
+    Route::get('/pay/{donation:uuid}', [\App\Http\Controllers\Public\DonationController::class, 'pay'])->name('pay');
+    Route::post('/webhook/razorpay', [\App\Http\Controllers\Public\DonationController::class, 'webhook'])->name('webhook.razorpay');
+    
     Route::get('/success/{donation:uuid}', [\App\Http\Controllers\Public\DonationController::class, 'success'])->name('success');
     Route::get('/receipt/{donation:uuid}', [\App\Http\Controllers\Public\DonationController::class, 'downloadReceipt'])->name('receipt');
     Route::get('/campaign/{campaign:slug}', [\App\Http\Controllers\Public\DonationController::class, 'show'])->name('campaign.show');

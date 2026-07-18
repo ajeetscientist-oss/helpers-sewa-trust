@@ -14,7 +14,9 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(
             \App\Services\Donation\PaymentGatewayInterface::class,
-            \App\Services\Donation\SimulatedPaymentGateway::class
+            config('services.payment.gateway') === 'razorpay'
+                ? \App\Services\Donation\RazorpayPaymentGateway::class
+                : \App\Services\Donation\SimulatedPaymentGateway::class
         );
     }
 
