@@ -23,9 +23,12 @@ echo "🎨 Installing NPM dependencies & compiling assets..."
 npm install
 npm run build
 
-# 5. Run database migrations
+# 5. Run database migrations & seeders
 echo "🗄️ Running database migrations..."
 php artisan migrate --force
+
+echo "🌱 Seeding default roles, permissions, and admin user..."
+php artisan db:seed --class=RoleAndPermissionSeeder --force
 
 # 6. Optimize and clear cache
 echo "⚡ Optimizing caches..."
