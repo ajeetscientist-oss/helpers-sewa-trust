@@ -64,11 +64,8 @@ jobs:
           CLEAN_HOST=$(echo "$HOST" | tr -d '\r' | xargs)
           CLEAN_USER=$(echo "$USER" | tr -d '\r' | xargs)
           
-          # key को write करें और carriage return (\r) को हटाएँ
-          echo "$SSH_KEY" | tr -d '\r' > ~/.ssh/id_rsa
-          
-          # सुनिश्चित करें कि key के अंत में newline है (OpenSSH की अनिवार्यता)
-          sed -i -e '$a\' ~/.ssh/id_rsa
+          # Write SSH key and ensure proper formatting (remove carriage returns)
+          printf "%s\n" "$SSH_KEY" | tr -d '\r' > ~/.ssh/id_rsa
           chmod 600 ~/.ssh/id_rsa
           
           # VPS पर deploy.sh चलाएँ (UserKnownHostsFile=/dev/null checks bypass)
