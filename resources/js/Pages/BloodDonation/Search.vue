@@ -31,6 +31,9 @@ const form = useForm({
     city: props.filters.city || '',
     district: props.filters.district || '',
     include_compatible: props.filters.include_compatible === 'true' || props.filters.include_compatible === true,
+    latitude: props.filters.latitude || null,
+    longitude: props.filters.longitude || null,
+    radius: props.filters.radius || 50,
 });
 
 const isSearching = ref(false);
@@ -193,7 +196,7 @@ const initMap = (L) => {
                             <span class="w-2 h-2 rounded-full bg-green-500"></span>
                         </div>
                         <div class="text-xs text-red-500 font-extrabold mt-0.5">${donor.blood_group} • सत्यापित</div>
-                        <div class="text-[11px] text-slate-500 mt-1">${donor.city || 'जयपुर'}, ${donor.district || 'जयपुर'}</div>
+                        <div class="text-[11px] text-slate-500 mt-1">${donor.user?.city || 'जयपुर'}, ${donor.user?.district || 'जयपुर'}</div>
                     </div>
                 `, { closeButton: false });
         });
@@ -221,11 +224,30 @@ const submit = () => {
 
 const useCurrentLocation = () => {
     gpsLoading.value = true;
-    setTimeout(() => {
-        form.city = 'Sanganer';
-        form.district = 'Jaipur';
+
+    if (!navigator.geolocation) {
+        alert("Geolocation is not supported by your browser");
         gpsLoading.value = false;
-    }, 1200);
+        return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+        (position) => {
+            form.latitude = position.coords.latitude;
+            form.longitude = position.coords.longitude;
+            // Clear text-based location when using GPS
+            form.city = '';
+            form.district = '';
+            gpsLoading.value = false;
+            submit();
+        },
+        (error) => {
+            console.error("Error getting location:", error);
+            alert("Unable to retrieve your location. Please check your permissions.");
+            gpsLoading.value = false;
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
 };
 
 onMounted(() => {
@@ -442,7 +464,7 @@ onMounted(() => {
                                 ⚡ Emergency Ready
                             </button>
                             <button type="button" 
-                                    @click="filterNear5km = !filterNear5km"
+                                    @click="() => { filterNear5km = !filterNear5km; form.radius = filterNear5km ? 5 : 50; submit(); }"
                                     class="h-8 px-4 rounded-full text-xs font-bold border transition-all flex items-center gap-1.5"
                                     :class="filterNear5km 
                                         ? 'bg-orange-500/10 border-orange-500/20 text-orange-600 dark:text-orange-400' 
@@ -526,7 +548,12 @@ onMounted(() => {
                                             </div>
                                             <div class="text-xs text-slate-400 mt-0.5 flex items-center gap-1">
                                                 <MapPinIcon class="w-3.5 h-3.5" />
-                                                <span>{{ donor.city || 'जयपुर' }}, {{ donor.district || 'जयपुर' }} • <strong>3.2 KM</strong></span>
+                                                <span>
+                                                    {{ donor.user?.city || 'जयपुर' }}, {{ donor.user?.district || 'जयपुर' }}
+                                                    <template v-if="donor.distance !== undefined">
+                                                        • <strong>{{ Number(donor.distance).toFixed(1) }} KM</strong>
+                                                    </template>
+                                                </span>
                                             </div>
                                             <!-- Availability Status Badge -->
                                             <div class="mt-1.5 flex items-center gap-1.5">

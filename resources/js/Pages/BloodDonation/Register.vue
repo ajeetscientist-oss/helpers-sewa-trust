@@ -1,7 +1,8 @@
 <script setup>
 import { Head, useForm } from '@inertiajs/vue3';
+import { ref } from 'vue';
 import AuthLayout from '@/Layouts/AuthLayout.vue';
-import { HeartIcon } from '@heroicons/vue/24/solid';
+import { HeartIcon, MapPinIcon } from '@heroicons/vue/24/solid';
 
 const form = useForm({
     blood_group: '',
@@ -11,7 +12,48 @@ const form = useForm({
     district: '',
     state: '',
     pincode: '',
+    latitude: null,
+    longitude: null,
 });
+
+const isLocating = ref(false);
+const locationError = ref('');
+
+const getLocation = () => {
+    if (!navigator.geolocation) {
+        locationError.value = 'आपका ब्राउज़र लोकेशन का समर्थन नहीं करता है।';
+        return;
+    }
+
+    isLocating.value = true;
+    locationError.value = '';
+
+    navigator.geolocation.getCurrentPosition(
+        (position) => {
+            form.latitude = position.coords.latitude;
+            form.longitude = position.coords.longitude;
+            isLocating.value = false;
+        },
+        (error) => {
+            isLocating.value = false;
+            switch(error.code) {
+                case error.PERMISSION_DENIED:
+                    locationError.value = "लोकेशन की अनुमति नहीं दी गई। कृपया अनुमति दें।";
+                    break;
+                case error.POSITION_UNAVAILABLE:
+                    locationError.value = "लोकेशन की जानकारी उपलब्ध नहीं है।";
+                    break;
+                case error.TIMEOUT:
+                    locationError.value = "लोकेशन प्राप्त करने का समय समाप्त हो गया।";
+                    break;
+                default:
+                    locationError.value = "कोई अज्ञात त्रुटि हुई।";
+                    break;
+            }
+        },
+        { enableHighAccuracy: true }
+    );
+};
 
 const submit = () => {
     form.post(route('donor.store'));
@@ -118,6 +160,27 @@ const bloodGroups = [
                                 <input id="pincode" v-model="form.pincode" type="text" maxlength="6" class="block w-full rounded-md border-0 py-1.5 text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 focus:ring-2 focus:ring-inset focus:ring-orange-600 sm:text-sm sm:leading-6" />
                             </div>
                             <p v-if="form.errors.pincode" class="mt-2 text-sm text-red-600">{{ form.errors.pincode }}</p>
+                        </div>
+                        
+                        <!-- Location/GPS -->
+                        <div class="sm:col-span-2 bg-gray-50 p-4 rounded-xl border border-gray-200">
+                            <label class="block text-sm font-medium leading-6 text-gray-900 mb-2">सटीक लोकेशन (Optional for better matching)</label>
+                            <p class="text-xs text-gray-500 mb-4">आस-पास के मरीजों को आपकी लोकेशन के आधार पर सूचना दी जाएगी (आपकी प्राइवेसी सुरक्षित रहेगी)।</p>
+                            
+                            <div class="flex items-center gap-4">
+                                <button type="button" @click="getLocation" :disabled="isLocating" class="inline-flex items-center gap-2 rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 disabled:opacity-50 transition-colors">
+                                    <MapPinIcon class="w-5 h-5" :class="isLocating ? 'animate-pulse text-gray-400' : 'text-orange-500'" />
+                                    {{ isLocating ? 'खोज रहा है...' : 'लाइव लोकेशन लें (Get Location)' }}
+                                </button>
+                                <div v-if="form.latitude && form.longitude" class="text-sm text-green-600 font-medium flex items-center gap-1">
+                                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                                    </svg>
+                                    लोकेशन सुरक्षित कर ली गई है
+                                </div>
+                            </div>
+                            <p v-if="locationError" class="mt-2 text-sm text-red-600">{{ locationError }}</p>
+                            <p v-if="form.errors.latitude" class="mt-2 text-sm text-red-600">{{ form.errors.latitude }}</p>
                         </div>
                     </div>
 

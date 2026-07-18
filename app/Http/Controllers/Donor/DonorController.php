@@ -41,6 +41,8 @@ class DonorController extends Controller
             return redirect()->route('donor.register');
         }
 
+        $donor->load('user.badges');
+
         return Inertia::render('BloodDonation/Dashboard', [
             'donor' => new DonorResource($donor)
         ]);

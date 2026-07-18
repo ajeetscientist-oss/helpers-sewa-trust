@@ -75,6 +75,11 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasOne(BloodDonor::class, 'user_id');
     }
 
+    public function badges(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Badge::class, 'user_badges')->withTimestamps();
+    }
+
     public function volunteer(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
         return $this->hasOne(Volunteer::class, 'user_id');

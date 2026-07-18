@@ -76,6 +76,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/{bloodRequest}', [BloodRequestController::class, 'show'])->name('show');
     });
 
+    // Blood Camps (Auth)
+    Route::prefix('blood-camps')->name('blood-camps.')->group(function () {
+        Route::get('/{camp}/scanner', [\App\Http\Controllers\Public\BloodCampController::class, 'scanner'])->name('scanner');
+        Route::post('/{camp}/check-in', [\App\Http\Controllers\Public\BloodCampController::class, 'checkIn'])->name('check-in');
+    });
+
     // Volunteer Routes (Auth)
     Route::prefix('volunteer')->name('volunteer.')->group(function () {
         Route::get('/apply', [\App\Http\Controllers\Public\VolunteerController::class, 'apply'])->name('apply');
@@ -88,6 +94,12 @@ Route::middleware('auth')->group(function () {
             Route::post('/{task}/status', [\App\Http\Controllers\Volunteer\TaskController::class, 'updateStatus'])->name('update-status');
         });
     });
+});
+
+// Blood Camps Public Routes
+Route::prefix('blood-camps')->name('blood-camps.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\Public\BloodCampController::class, 'index'])->name('index');
+    Route::get('/{camp}', [\App\Http\Controllers\Public\BloodCampController::class, 'show'])->name('show');
 });
 
 // Volunteer Public Route

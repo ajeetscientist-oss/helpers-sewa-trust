@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
             ProjectSeeder::class,
             CmsSeeder::class,
             TreeDriveSeeder::class,
+            BadgeSeeder::class,
         ]);
     }
 }

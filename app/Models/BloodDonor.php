@@ -90,4 +90,28 @@ class BloodDonor extends Model
     {
         return $query->whereHas('user', fn ($q) => $q->where('district', $district));
     }
+
+    /**
+     * Scope a query to find donors within a specified radius using the Haversine formula.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder  $query
+     * @param  float  $latitude
+     * @param  float  $longitude
+     * @param  float  $radiusKm
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public function scopeCloseTo($query, float $latitude, float $longitude, float $radiusKm = 15)
+    {
+        return $query->selectRaw("*, (
+            6371 * acos(
+                cos(radians(?)) * cos(radians(latitude)) *
+                cos(radians(longitude) - radians(?)) +
+                sin(radians(?)) * sin(radians(latitude))
+            )
+        ) AS distance", [$latitude, $longitude, $latitude])
+            ->whereNotNull('latitude')
+            ->whereNotNull('longitude')
+            ->having('distance', '<=', $radiusKm)
+            ->orderBy('distance');
+    }
 }

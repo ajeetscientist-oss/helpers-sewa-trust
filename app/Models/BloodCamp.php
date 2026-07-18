@@ -2,85 +2,59 @@
 
 namespace App\Models;
 
-use App\Enums\CampStatus;
-use App\Traits\HasUuid;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Spatie\Sluggable\HasSlug;
-use Spatie\Sluggable\SlugOptions;
 
 class BloodCamp extends Model
 {
-    use HasFactory, HasUuid, HasSlug, SoftDeletes;
+    use HasFactory, HasUuids, SoftDeletes;
 
     protected $fillable = [
-        'title',
-        'slug',
+        'name',
+        'organizer_name',
         'description',
-        'organizer',
-        'venue',
+        'camp_date',
+        'start_time',
+        'end_time',
+        'venue_name',
         'address',
         'city',
         'district',
         'state',
-        'date',
-        'start_time',
-        'end_time',
-        'max_donors',
-        'registered_count',
-        'actual_donors',
-        'status',
+        'pincode',
+        'latitude',
+        'longitude',
         'contact_name',
         'contact_phone',
-        'featured_image',
+        'contact_email',
+        'status',
+        'target_donors',
+        'actual_donors',
+        'units_collected',
         'created_by',
     ];
 
     protected $casts = [
-        'status' => CampStatus::class,
-        'date' => 'date',
+        'camp_date' => 'date',
+        'start_time' => 'datetime:H:i',
+        'end_time' => 'datetime:H:i',
+        'latitude' => 'decimal:8',
+        'longitude' => 'decimal:8',
     ];
-
-    public function getSlugOptions(): SlugOptions
-    {
-        return SlugOptions::create()
-            ->generateSlugsFrom('title')
-            ->saveSlugsTo('slug');
-    }
 
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    public function registrations(): HasMany
+    public function attendees(): BelongsToMany
     {
-        return $this->hasMany(BloodCampRegistration::class);
-    }
-
-    public function donations(): HasMany
-    {
-        return $this->hasMany(BloodDonation::class);
-    }
-
-    public function scopeUpcoming($query)
-    {
-        return $query->where('status', CampStatus::UPCOMING)
-            ->where('date', '>=', now()->toDateString())
-            ->orderBy('date');
-    }
-
-    public function scopeByCity($query, string $city)
-    {
-        return $query->where('city', $city);
-    }
-
-    public function isFull(): bool
-    {
-        return $this->max_donors !== null
-            && $this->registered_count >= $this->max_donors;
+        return $this->belongsToMany(BloodDonor::class, 'blood_camp_donor')
+            ->withPivot('checked_in_at', 'units_donated')
+            ->withTimestamps();
     }
 }

@@ -27,6 +27,8 @@ class AppServiceProvider extends ServiceProvider
             return $user->hasRole('Super Admin') ? true : null;
         });
 
+        \App\Models\BloodRequest::observe(\App\Observers\BloodRequestObserver::class);
+
         // Rate limit for contact form (3 per minute)
         \Illuminate\Support\Facades\RateLimiter::for('contact', function (Request $request) {
             return \Illuminate\Cache\RateLimiting\Limit::perMinute(3)->by($request->ip());

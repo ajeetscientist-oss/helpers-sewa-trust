@@ -29,6 +29,14 @@ class DonorResource extends JsonResource
             'last_donation_date' => $this->last_donation_date?->format('d M Y'),
             'distance' => $this->when(isset($this->distance), fn () => round($this->distance, 1) . ' km'),
             'created_at' => $this->created_at?->format('d M Y'),
+            'badges' => $this->whenLoaded('user', function () {
+                return $this->user->badges->map(fn($b) => [
+                    'id' => $b->id,
+                    'name' => $b->name,
+                    'icon' => $b->icon,
+                    'description' => $b->description
+                ]);
+            }),
         ];
     }
 }

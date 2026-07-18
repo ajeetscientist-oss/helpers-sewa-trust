@@ -3,6 +3,7 @@ import { Head, router } from '@inertiajs/vue3';
 import DashboardLayout from '@/Layouts/DashboardLayout.vue';
 import { Switch } from '@headlessui/vue';
 import { HeartIcon, ClockIcon, MapPinIcon } from '@heroicons/vue/24/outline';
+import DigitalDonorCard from '@/Components/BloodDonation/DigitalDonorCard.vue';
 
 const props = defineProps({
     donor: Object,
@@ -97,6 +98,9 @@ const toggleAvailability = (value) => {
 
             <!-- Sidebar -->
             <div class="space-y-6">
+                <!-- Digital Donor Card -->
+                <DigitalDonorCard :donor="donor.data" :badges="donor.data.badges || []" />
+                
                 <!-- Info Card -->
                 <div class="overflow-hidden rounded-lg bg-orange-50 shadow-sm ring-1 ring-orange-200">
                     <div class="p-6">
