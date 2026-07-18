@@ -10,9 +10,10 @@ cd "$(dirname "$0")"
 echo "🧹 Maintenance mode: ON"
 php artisan down --retry=60 || true
 
-# 2. Pull the latest code from Git
+# 2. Pull the latest code from Git (force overwrite any local server changes)
 echo "🔄 Pulling latest changes from Git..."
-git pull origin main
+git fetch origin main
+git reset --hard origin/main
 
 # 3. Install/update Composer dependencies
 echo "📦 Installing Composer dependencies..."
