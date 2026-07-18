@@ -120,7 +120,7 @@ class RoleAndPermissionSeeder extends Seeder
             'first_name' => 'Super',
             'last_name' => 'Admin',
             'phone' => '9876543210',
-            'password' => bcrypt('password'), // Change in production
+            'password' => 'password', // User model 'hashed' cast auto-hashes this
             'email_verified_at' => now(),
             'is_active' => true,
         ]);
